@@ -1,0 +1,6 @@
+{
+  "name": "MC Sistemas",
+  "description": "Sistema completo e moderno para gerenciamento de gravações, edições, calendário, hidratação e ideias de vídeos.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
