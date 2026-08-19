@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Search, Plus, Bell, Film, Calendar, Lightbulb, Clock, X, Menu, ChevronDown, Droplet } from 'lucide-react';
+import { Search, Plus, Bell, Film, Calendar, Lightbulb, Clock, X, Menu, ChevronDown, Droplet, Cloud, CloudCheck } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
 interface HeaderProps {
@@ -16,6 +16,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
     events,
     waterLog,
     addWater,
+    isCloudSynced,
   } = useApp();
 
   const [isNewMenuOpen, setIsNewMenuOpen] = useState(false);
@@ -145,6 +146,16 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
               </div>
             </>
           )}
+        </div>
+
+        {/* Cloud Sync Status */}
+        <div
+          id="header-cloud-sync-status"
+          title={isCloudSynced ? 'Sincronizado com a nuvem (Tempo Real em todos os dispositivos)' : 'Conectando à nuvem...'}
+          className="hidden lg:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-950/30 border border-emerald-500/20 text-emerald-400 text-[11px] font-medium"
+        >
+          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span className="text-slate-300">Nuvem Ativa</span>
         </div>
 
         {/* Quick Water Status Pill */}

@@ -1,0 +1,104 @@
+{
+  "entities": {
+    "Video": {
+      "title": "Video",
+      "description": "Video production item with status and schedule",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string", "maxLength": 200 },
+        "client": { "type": "string", "maxLength": 100 },
+        "date": { "type": "string" },
+        "time": { "type": "string" },
+        "status": { "type": "string", "enum": ["a_fazer", "gravando", "editando", "concluido"] },
+        "thumbnailUrl": { "type": "string", "maxLength": 1000 },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" },
+        "userId": { "type": "string" }
+      },
+      "required": ["id", "title", "status", "createdAt"]
+    },
+    "CalendarEvent": {
+      "title": "CalendarEvent",
+      "description": "Calendar event or commemorative date",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string", "maxLength": 200 },
+        "date": { "type": "string" },
+        "time": { "type": "string" },
+        "type": { "type": "string", "enum": ["gravacao", "edicao", "entrega", "compromisso", "comemorativa"] },
+        "videoId": { "type": "string" },
+        "isStarred": { "type": "boolean" },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "userId": { "type": "string" }
+      },
+      "required": ["id", "title", "date", "type"]
+    },
+    "Idea": {
+      "title": "Idea",
+      "description": "Quick idea for video content",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "text": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string" },
+        "convertedToVideoId": { "type": "string" },
+        "userId": { "type": "string" }
+      },
+      "required": ["id", "text", "createdAt"]
+    },
+    "WaterLog": {
+      "title": "WaterLog",
+      "description": "Daily hydration tracker",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "currentMl": { "type": "number" },
+        "goalMl": { "type": "number" },
+        "lastLoggedAt": { "type": "string" },
+        "history": { "type": "array" },
+        "userId": { "type": "string" }
+      },
+      "required": ["id", "currentMl", "goalMl"]
+    },
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "User preferences and system configuration",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 100 },
+        "role": { "type": "string", "maxLength": 100 },
+        "theme": { "type": "string" },
+        "workHours": { "type": "string", "maxLength": 100 },
+        "workDays": { "type": "string", "maxLength": 100 },
+        "greetingMessage": { "type": "string", "maxLength": 200 },
+        "waterGoalMl": { "type": "number" },
+        "userId": { "type": "string" }
+      }
+    }
+  },
+  "firestore": {
+    "/videos/{videoId}": {
+      "schema": { "$ref": "#/entities/Video" },
+      "description": "Video projects list"
+    },
+    "/events/{eventId}": {
+      "schema": { "$ref": "#/entities/CalendarEvent" },
+      "description": "Calendar events"
+    },
+    "/ideas/{ideaId}": {
+      "schema": { "$ref": "#/entities/Idea" },
+      "description": "Ideas list"
+    },
+    "/waterLogs/{waterLogId}": {
+      "schema": { "$ref": "#/entities/WaterLog" },
+      "description": "Water hydration log"
+    },
+    "/userSettings/{settingsId}": {
+      "schema": { "$ref": "#/entities/UserSettings" },
+      "description": "User custom settings"
+    }
+  }
+}
