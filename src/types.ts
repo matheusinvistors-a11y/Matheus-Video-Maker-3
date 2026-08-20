@@ -64,7 +64,7 @@ export interface CourseClass {
   createdAt?: string;
 }
 
-export type ActiveTab = 'inicio' | 'calendario' | 'aulas' | 'videos' | 'ideias' | 'instagram' | 'configuracoes';
+export type ActiveTab = 'inicio' | 'calendario' | 'aulas' | 'videos' | 'ideias' | 'configuracoes';
 
 export type InstagramPeriod = '7d' | '30d' | '90d';
 

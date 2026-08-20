@@ -66,6 +66,8 @@ export const InstagramView: React.FC = () => {
     setInstagramPeriod,
     fetchInstagramMetrics,
     directLoginInstagram,
+    updateInstagramCustomMetrics,
+    syncInstagramLive,
     connectInstagramToken,
     disconnectInstagram,
   } = useApp();
@@ -90,11 +92,21 @@ export const InstagramView: React.FC = () => {
 
   // Edit metrics modal state
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  const [editFollowers, setEditFollowers] = useState(
-    instagramData.profile?.followersCount ? String(instagramData.profile.followersCount) : '6480'
-  );
-  const [editUsername, setEditUsername] = useState(instagramData.profile?.username || 'imcastanhal');
-  const [editName, setEditName] = useState(instagramData.profile?.name || 'Instituto Mix de Profissões - Castanhal');
+  const [editUsername, setEditUsername] = useState('imcastanhal');
+  const [editName, setEditName] = useState('Instituto Mix de Profissões - Castanhal');
+  const [editBio, setEditBio] = useState('🎓 Instituto Mix Castanhal - Cursos Profissionalizantes | + de 20000 profissionais formados | Beleza, Moda, Gastronomia, Tecnologia');
+  const [editFollowers, setEditFollowers] = useState('18700');
+  const [editMediaCount, setEditMediaCount] = useState('1613');
+  const [editReach, setEditReach] = useState('68255');
+  const [editViews, setEditViews] = useState('143335');
+  const [editLikes, setEditLikes] = useState('9724');
+  const [editComments, setEditComments] = useState('1555');
+  const [editShares, setEditShares] = useState('2722');
+  const [editSaves, setEditSaves] = useState('2139');
+  const [editReelsPlays, setEditReelsPlays] = useState('111800');
+  const [editAvgPlays, setEditAvgPlays] = useState('6980');
+  const [editReelsCount, setEditReelsCount] = useState('16');
+  const [syncStatusFeedback, setSyncStatusFeedback] = useState<string | null>(null);
 
   // Search input for instant sync
   const [quickSearchUser, setQuickSearchUser] = useState('');
@@ -119,6 +131,69 @@ export const InstagramView: React.FC = () => {
     } catch {
       return isoString;
     }
+  };
+
+  const openEditModalWithCurrentData = () => {
+    const p = instagramData.profile;
+    const m = instagramData.metrics;
+    setEditUsername(p?.username || 'imcastanhal');
+    setEditName(p?.name || 'Instituto Mix de Profissões - Castanhal');
+    setEditBio(p?.bio || '🎓 Instituto Mix Castanhal - Cursos Profissionalizantes | + de 20000 profissionais formados | Beleza, Moda, Gastronomia, Tecnologia');
+    setEditFollowers(String(m?.followers?.value ?? p?.followersCount ?? 18700));
+    setEditMediaCount(String(p?.mediaCount ?? 1613));
+    setEditReach(String(m?.reach?.value ?? 68255));
+    setEditViews(String(m?.views?.value ?? 143335));
+    setEditLikes(String(m?.likes?.value ?? 9724));
+    setEditComments(String(m?.comments?.value ?? 1555));
+    setEditShares(String(m?.shares?.value ?? 2722));
+    setEditSaves(String(m?.saves?.value ?? 2139));
+    setEditReelsPlays(String(m?.reels?.totalPlays?.value ?? 111800));
+    setEditAvgPlays(String(m?.reels?.averagePlays?.value ?? 6980));
+    setEditReelsCount(String(m?.reels?.totalReelsCount?.value ?? 16));
+    setIsEditModalOpen(true);
+  };
+
+  const handleSaveEditedMetrics = (e: React.FormEvent) => {
+    e.preventDefault();
+    const followers = parseInt(editFollowers.replace(/\D/g, ''), 10) || 18700;
+    const mediaCount = parseInt(editMediaCount.replace(/\D/g, ''), 10) || 1613;
+    const reach = parseInt(editReach.replace(/\D/g, ''), 10) || 68255;
+    const views = parseInt(editViews.replace(/\D/g, ''), 10) || 143335;
+    const likes = parseInt(editLikes.replace(/\D/g, ''), 10) || 9724;
+    const comments = parseInt(editComments.replace(/\D/g, ''), 10) || 1555;
+    const shares = parseInt(editShares.replace(/\D/g, ''), 10) || 2722;
+    const saves = parseInt(editSaves.replace(/\D/g, ''), 10) || 2139;
+    const reelsTotalPlays = parseInt(editReelsPlays.replace(/\D/g, ''), 10) || 111800;
+    const reelsAveragePlays = parseInt(editAvgPlays.replace(/\D/g, ''), 10) || 6980;
+    const reelsCount = parseInt(editReelsCount.replace(/\D/g, ''), 10) || 16;
+
+    updateInstagramCustomMetrics({
+      username: editUsername.trim() || 'imcastanhal',
+      name: editName.trim() || 'Instituto Mix de Profissões - Castanhal',
+      bio: editBio.trim(),
+      followers,
+      mediaCount,
+      reach,
+      views,
+      likes,
+      comments,
+      shares,
+      saves,
+      reelsTotalPlays,
+      reelsAveragePlays,
+      reelsCount,
+    });
+
+    setIsEditModalOpen(false);
+    setSyncStatusFeedback('Métricas atualizadas com sucesso!');
+    setTimeout(() => setSyncStatusFeedback(null), 4000);
+  };
+
+  const handleTriggerLiveSync = async () => {
+    setSyncStatusFeedback(null);
+    const res = await syncInstagramLive(instagramData.profile?.username || 'imcastanhal');
+    setSyncStatusFeedback(res.message || 'Métricas sincronizadas com sucesso!');
+    setTimeout(() => setSyncStatusFeedback(null), 4000);
   };
 
   const handleDirectLogin = async (e: React.FormEvent) => {
@@ -160,8 +235,10 @@ export const InstagramView: React.FC = () => {
     if (!clean) return;
     setIsSearchingUser(true);
     try {
-      await directLoginInstagram(clean);
+      await syncInstagramLive(clean);
       setQuickSearchUser('');
+      setSyncStatusFeedback(`Perfil @${clean} carregado com sucesso!`);
+      setTimeout(() => setSyncStatusFeedback(null), 4000);
     } catch (err) {
       console.error('Erro ao pesquisar perfil:', err);
     } finally {
@@ -181,18 +258,6 @@ export const InstagramView: React.FC = () => {
     } else {
       setConnectError(res.error || 'Não foi possível validar o token da Meta.');
     }
-  };
-
-  const handleSaveEditedMetrics = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const followers = parseInt(editFollowers.replace(/\D/g, ''), 10) || 6480;
-    await directLoginInstagram(
-      editUsername.trim() || instagramData.profile?.username || 'imcastanhal',
-      editName.trim() || instagramData.profile?.name || 'Instituto Mix de Profissões - Castanhal',
-      followers,
-      instagramData.profile?.mediaCount || 184
-    );
-    setIsEditModalOpen(false);
   };
 
   const periodLabels: Record<InstagramPeriod, string> = {
@@ -290,21 +355,42 @@ export const InstagramView: React.FC = () => {
             </div>
           )}
 
-          {/* Refresh Button */}
+          {/* Sincronizar / Puxar Dados Atuais Button */}
           {instagramData.connected && (
             <button
-              id="btn-refresh-metrics"
-              onClick={() => fetchInstagramMetrics()}
+              id="btn-sync-live-metrics"
+              onClick={handleTriggerLiveSync}
               disabled={isLoadingInstagram}
-              className="px-3.5 py-2 bg-blue-600/20 hover:bg-blue-600/30 border border-blue-500/30 text-blue-300 hover:text-white text-xs font-semibold rounded-xl flex items-center gap-2 transition-all active:scale-95 cursor-pointer disabled:opacity-50"
-              title="Atualizar métricas"
+              className="px-3.5 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-xs font-semibold rounded-xl flex items-center gap-2 transition-all active:scale-95 cursor-pointer shadow-md shadow-blue-600/20 disabled:opacity-50"
+              title="Puxar dados atualizados do Instagram"
             >
-              <RefreshCw className={`w-3.5 h-3.5 text-blue-400 ${isLoadingInstagram ? 'animate-spin' : ''}`} />
-              <span className="hidden sm:inline">Atualizar</span>
+              <RefreshCw className={`w-3.5 h-3.5 ${isLoadingInstagram ? 'animate-spin' : ''}`} />
+              <span>{isLoadingInstagram ? 'Buscando...' : 'Puxar Dados Atuais'}</span>
+            </button>
+          )}
+
+          {/* Ajustar Métricas Button */}
+          {instagramData.connected && (
+            <button
+              id="btn-open-edit-metrics"
+              onClick={openEditModalWithCurrentData}
+              className="px-3 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 hover:text-white text-xs font-semibold rounded-xl flex items-center gap-1.5 transition-all cursor-pointer"
+              title="Ajustar números e métricas personalizadas"
+            >
+              <Edit3 className="w-3.5 h-3.5 text-blue-400" />
+              <span className="hidden sm:inline">Ajustar Métricas</span>
             </button>
           )}
         </div>
       </div>
+
+      {/* Sync Status Feedback Toast */}
+      {syncStatusFeedback && (
+        <div className="p-3 bg-emerald-950/60 border border-emerald-500/40 rounded-2xl flex items-center gap-3 text-emerald-300 text-xs font-medium shadow-lg animate-in fade-in duration-150">
+          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+          <span>{syncStatusFeedback}</span>
+        </div>
+      )}
 
       {/* NOT CONNECTED STATE: LOGIN TO INSTAGRAM SCREEN */}
       {!instagramData.connected && (
@@ -597,16 +683,11 @@ export const InstagramView: React.FC = () => {
             {/* Quick Actions in Header */}
             <div className="flex flex-wrap items-center gap-2">
               <button
-                onClick={() => {
-                  setEditUsername(instagramData.profile?.username || 'imcastanhal');
-                  setEditName(instagramData.profile?.name || 'Instituto Mix de Profissões - Castanhal');
-                  setEditFollowers(String(instagramData.profile?.followersCount || '6480'));
-                  setIsEditModalOpen(true);
-                }}
+                onClick={openEditModalWithCurrentData}
                 className="px-3.5 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer border border-slate-700/60"
               >
                 <Edit3 className="w-3.5 h-3.5 text-blue-400" />
-                <span>Editar Dados</span>
+                <span>Editar / Personalizar Dados</span>
               </button>
 
               <button
@@ -1216,59 +1297,271 @@ export const InstagramView: React.FC = () => {
 
       {/* EDIT METRICS MODAL */}
       {isEditModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-100">
-          <div className="bg-[#0E1626] border border-slate-800 rounded-3xl p-6 w-full max-w-md space-y-4 shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-100 overflow-y-auto">
+          <div className="bg-[#0E1626] border border-slate-800 rounded-3xl p-6 w-full max-w-2xl space-y-5 shadow-2xl my-8">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h3 className="text-base font-bold text-white flex items-center gap-2">
-                <Edit3 className="w-4 h-4 text-blue-400" />
-                <span>Ajustar Dados do Painel</span>
-              </h3>
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-blue-500/20 border border-blue-500/30 flex items-center justify-center text-blue-400">
+                  <Edit3 className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-white">
+                    Ajustar Métricas e Dados do Instagram
+                  </h3>
+                  <p className="text-[11px] text-slate-400">
+                    Defina os números exatos do seu painel do Instagram para sincronização no app
+                  </p>
+                </div>
+              </div>
               <button
                 onClick={() => setIsEditModalOpen(false)}
-                className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition-colors"
+                className="text-slate-400 hover:text-white p-1.5 rounded-xl hover:bg-slate-800 transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleSaveEditedMetrics} className="space-y-3.5 text-left">
-              <div>
-                <label className="text-xs font-semibold text-slate-300 block mb-1">
-                  @ Nome de Usuário
-                </label>
-                <input
-                  type="text"
-                  value={editUsername}
-                  onChange={(e) => setEditUsername(e.target.value.replace(/^@/, ''))}
-                  className="w-full px-3.5 py-2 bg-[#0A101D] border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-blue-500 font-medium"
-                />
+            {/* Quick preset fill */}
+            <div className="p-3 bg-[#0A101D] border border-slate-800 rounded-2xl flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[11px] text-slate-400 flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                <span>Preenchimento Rápido:</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setEditUsername('imcastanhal');
+                  setEditName('Instituto Mix de Profissões - Castanhal');
+                  setEditBio('🎓 Instituto Mix Castanhal - Cursos Profissionalizantes | + de 20000 profissionais formados | Beleza, Moda, Gastronomia, Tecnologia 📍 Av. Maximino Porpino, 2052 - Centro');
+                  setEditFollowers('18700');
+                  setEditMediaCount('1613');
+                  setEditReach('68255');
+                  setEditViews('143335');
+                  setEditLikes('9724');
+                  setEditComments('1555');
+                  setEditShares('2722');
+                  setEditSaves('2139');
+                  setEditReelsPlays('111800');
+                  setEditAvgPlays('6980');
+                  setEditReelsCount('16');
+                }}
+                className="px-3 py-1 bg-gradient-to-r from-amber-500/20 to-rose-500/20 border border-rose-500/30 hover:border-rose-500/60 text-slate-200 text-xs font-semibold rounded-lg transition-all flex items-center gap-1 cursor-pointer"
+              >
+                <Instagram className="w-3 h-3 text-pink-400" />
+                <span>Carregar Padrão @imcastanhal</span>
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveEditedMetrics} className="space-y-4 text-left">
+              {/* Profile identity */}
+              <div className="space-y-3">
+                <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+                  <Users className="w-3.5 h-3.5 text-blue-400" />
+                  <span>1. Informações do Perfil</span>
+                </h4>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-[11px] font-semibold text-slate-400 block mb-1">
+                      @ Nome de Usuário (Instagram)
+                    </label>
+                    <input
+                      type="text"
+                      value={editUsername}
+                      onChange={(e) => setEditUsername(e.target.value.replace(/^@/, ''))}
+                      className="w-full px-3.5 py-2 bg-[#0A101D] border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-blue-500 font-medium"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] font-semibold text-slate-400 block mb-1">
+                      Nome de Exibição
+                    </label>
+                    <input
+                      type="text"
+                      value={editName}
+                      onChange={(e) => setEditName(e.target.value)}
+                      className="w-full px-3.5 py-2 bg-[#0A101D] border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-blue-500 font-medium"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-[11px] font-semibold text-slate-400 block mb-1">
+                    Biografia / Descrição Oficial
+                  </label>
+                  <input
+                    type="text"
+                    value={editBio}
+                    onChange={(e) => setEditBio(e.target.value)}
+                    className="w-full px-3.5 py-2 bg-[#0A101D] border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-blue-500 font-medium"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-[11px] font-semibold text-slate-400 block mb-1">
+                      Seguidores Atuais
+                    </label>
+                    <input
+                      type="text"
+                      value={editFollowers}
+                      onChange={(e) => setEditFollowers(e.target.value)}
+                      className="w-full px-3.5 py-2 bg-[#0A101D] border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-blue-500 font-medium"
+                      placeholder="ex: 6480"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] font-semibold text-slate-400 block mb-1">
+                      Total de Publicações
+                    </label>
+                    <input
+                      type="text"
+                      value={editMediaCount}
+                      onChange={(e) => setEditMediaCount(e.target.value)}
+                      className="w-full px-3.5 py-2 bg-[#0A101D] border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-blue-500 font-medium"
+                      placeholder="ex: 184"
+                    />
+                  </div>
+                </div>
               </div>
 
-              <div>
-                <label className="text-xs font-semibold text-slate-300 block mb-1">
-                  Nome de Exibição
-                </label>
-                <input
-                  type="text"
-                  value={editName}
-                  onChange={(e) => setEditName(e.target.value)}
-                  className="w-full px-3.5 py-2 bg-[#0A101D] border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-blue-500 font-medium"
-                />
+              {/* Performance metrics */}
+              <div className="space-y-3 pt-2 border-t border-slate-800">
+                <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+                  <BarChart3 className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>2. Métricas de Alcance e Engajamento ({periodLabels[instagramPeriod]})</span>
+                </h4>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="text-[11px] font-semibold text-slate-400 block mb-1">
+                      Contas Alcançadas
+                    </label>
+                    <input
+                      type="text"
+                      value={editReach}
+                      onChange={(e) => setEditReach(e.target.value)}
+                      className="w-full px-3.5 py-2 bg-[#0A101D] border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-blue-500 font-medium"
+                      placeholder="ex: 23650"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] font-semibold text-slate-400 block mb-1">
+                      Visualizações Totais
+                    </label>
+                    <input
+                      type="text"
+                      value={editViews}
+                      onChange={(e) => setEditViews(e.target.value)}
+                      className="w-full px-3.5 py-2 bg-[#0A101D] border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-blue-500 font-medium"
+                      placeholder="ex: 49665"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] font-semibold text-slate-400 block mb-1">
+                      Curtidas
+                    </label>
+                    <input
+                      type="text"
+                      value={editLikes}
+                      onChange={(e) => setEditLikes(e.target.value)}
+                      className="w-full px-3.5 py-2 bg-[#0A101D] border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-blue-500 font-medium"
+                      placeholder="ex: 3370"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] font-semibold text-slate-400 block mb-1">
+                      Comentários
+                    </label>
+                    <input
+                      type="text"
+                      value={editComments}
+                      onChange={(e) => setEditComments(e.target.value)}
+                      className="w-full px-3.5 py-2 bg-[#0A101D] border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-blue-500 font-medium"
+                      placeholder="ex: 540"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] font-semibold text-slate-400 block mb-1">
+                      Compartilhamentos
+                    </label>
+                    <input
+                      type="text"
+                      value={editShares}
+                      onChange={(e) => setEditShares(e.target.value)}
+                      className="w-full px-3.5 py-2 bg-[#0A101D] border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-blue-500 font-medium"
+                      placeholder="ex: 940"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] font-semibold text-slate-400 block mb-1">
+                      Salvamentos
+                    </label>
+                    <input
+                      type="text"
+                      value={editSaves}
+                      onChange={(e) => setEditSaves(e.target.value)}
+                      className="w-full px-3.5 py-2 bg-[#0A101D] border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-blue-500 font-medium"
+                      placeholder="ex: 740"
+                    />
+                  </div>
+                </div>
               </div>
 
-              <div>
-                <label className="text-xs font-semibold text-slate-300 block mb-1">
-                  Seguidores Atuais
-                </label>
-                <input
-                  type="text"
-                  value={editFollowers}
-                  onChange={(e) => setEditFollowers(e.target.value)}
-                  className="w-full px-3.5 py-2 bg-[#0A101D] border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-blue-500 font-medium"
-                />
+              {/* Reels metrics */}
+              <div className="space-y-3 pt-2 border-t border-slate-800">
+                <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+                  <Film className="w-3.5 h-3.5 text-purple-400" />
+                  <span>3. Métricas de Reels</span>
+                </h4>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="text-[11px] font-semibold text-slate-400 block mb-1">
+                      Total de Reproduções
+                    </label>
+                    <input
+                      type="text"
+                      value={editReelsPlays}
+                      onChange={(e) => setEditReelsPlays(e.target.value)}
+                      className="w-full px-3.5 py-2 bg-[#0A101D] border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-blue-500 font-medium"
+                      placeholder="ex: 38740"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] font-semibold text-slate-400 block mb-1">
+                      Média por Reel
+                    </label>
+                    <input
+                      type="text"
+                      value={editAvgPlays}
+                      onChange={(e) => setEditAvgPlays(e.target.value)}
+                      className="w-full px-3.5 py-2 bg-[#0A101D] border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-blue-500 font-medium"
+                      placeholder="ex: 2420"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] font-semibold text-slate-400 block mb-1">
+                      Reels no Período
+                    </label>
+                    <input
+                      type="text"
+                      value={editReelsCount}
+                      onChange={(e) => setEditReelsCount(e.target.value)}
+                      className="w-full px-3.5 py-2 bg-[#0A101D] border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-blue-500 font-medium"
+                      placeholder="ex: 16"
+                    />
+                  </div>
+                </div>
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-800">
+              <div className="flex items-center justify-end gap-2 pt-4 border-t border-slate-800">
                 <button
                   type="button"
                   onClick={() => setIsEditModalOpen(false)}
@@ -1278,10 +1571,10 @@ export const InstagramView: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="px-5 py-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer shadow-md shadow-blue-600/30"
                 >
                   <Check className="w-3.5 h-3.5" />
-                  <span>Salvar alterações</span>
+                  <span>Salvar e Atualizar Painel</span>
                 </button>
               </div>
             </form>

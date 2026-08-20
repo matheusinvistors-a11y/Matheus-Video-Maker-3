@@ -31,12 +31,12 @@ const DEFAULT_IM_CASTANHAL: InstagramSession = {
   username: 'imcastanhal',
   name: 'Instituto Mix de Profissões - Castanhal',
   profilePictureUrl: '',
-  followersCount: 6480,
-  mediaCount: 184,
+  followersCount: 18700,
+  mediaCount: 1613,
   connectedAt: new Date().toISOString(),
   lastUpdated: new Date().toISOString(),
   category: 'Cursos Profissionalizantes • Castanhal / PA',
-  bio: '🎓 Cursos Profissionalizantes em Castanhal - PA | Beleza, Saúde, Informática, Gestão e Gastronomia. 📍 Av. Maximino Porpino, 2052 - Centro',
+  bio: '🎓 Instituto Mix Castanhal - Cursos Profissionalizantes | + de 20000 profissionais formados | Beleza, Moda, Gastronomia, Tecnologia 📍 Av. Maximino Porpino, 2052 - Centro',
 };
 
 let activeSession: InstagramSession | null = { ...DEFAULT_IM_CASTANHAL };
@@ -443,19 +443,19 @@ app.get('/api/instagram/metrics', async (req: Request, res: Response) => {
   // If connected directly via system login, return calculated metrics & evolution for this account
   if (isDirectSystemSession) {
     const isImCastanhal = (activeSession.username || '').toLowerCase() === 'imcastanhal';
-    const followers = activeSession.followersCount || (isImCastanhal ? 6480 : 4280);
+    const queryFollowers = req.query.followers ? parseInt(req.query.followers as string, 10) : null;
+    const followers = (queryFollowers && !isNaN(queryFollowers)) ? queryFollowers : (activeSession.followersCount || (isImCastanhal ? 6480 : 4280));
     const mult = days === 7 ? 0.38 : days === 30 ? 1 : 2.85;
 
-    // Realistic engagement multipliers for local vocational education institute
-    const reachVal = Math.round(followers * (isImCastanhal ? 3.65 : 2.4) * mult);
-    const viewsVal = Math.round(reachVal * 2.1);
-    const likesVal = Math.round(followers * 0.52 * mult);
-    const commentsVal = Math.round(likesVal * 0.16);
-    const sharesVal = Math.round(likesVal * 0.28);
-    const savesVal = Math.round(likesVal * 0.22);
-    const reelsCount = days === 7 ? 4 : days === 30 ? 16 : 42;
-    const totalReelsPlays = Math.round(viewsVal * 0.78);
-    const avgReelPlays = reelsCount > 0 ? Math.round(totalReelsPlays / reelsCount) : 0;
+    const reachVal = req.query.reach ? parseInt(req.query.reach as string, 10) : Math.round(followers * (isImCastanhal ? 3.65 : 2.4) * mult);
+    const viewsVal = req.query.views ? parseInt(req.query.views as string, 10) : Math.round(reachVal * 2.1);
+    const likesVal = req.query.likes ? parseInt(req.query.likes as string, 10) : Math.round(followers * 0.52 * mult);
+    const commentsVal = req.query.comments ? parseInt(req.query.comments as string, 10) : Math.round(likesVal * 0.16);
+    const sharesVal = req.query.shares ? parseInt(req.query.shares as string, 10) : Math.round(likesVal * 0.28);
+    const savesVal = req.query.saves ? parseInt(req.query.saves as string, 10) : Math.round(likesVal * 0.22);
+    const reelsCount = req.query.reelsCount ? parseInt(req.query.reelsCount as string, 10) : (days === 7 ? 4 : days === 30 ? 16 : 42);
+    const totalReelsPlays = req.query.totalReelsPlays ? parseInt(req.query.totalReelsPlays as string, 10) : Math.round(viewsVal * 0.78);
+    const avgReelPlays = req.query.avgReelPlays ? parseInt(req.query.avgReelPlays as string, 10) : (reelsCount > 0 ? Math.round(totalReelsPlays / reelsCount) : 0);
 
     // Generate daily evolution points up to today's exact date
     const evolutionPoints = [];

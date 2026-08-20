@@ -4,7 +4,6 @@ import {
   Calendar,
   Film,
   Lightbulb,
-  Instagram,
   Settings,
   GraduationCap,
   ChevronDown,
@@ -13,7 +12,7 @@ import { useApp } from '../context/AppContext';
 import { ActiveTab } from '../types';
 
 export const Sidebar: React.FC = () => {
-  const { activeTab, setActiveTab, settings, videos, ideas, classes, instagramData } = useApp();
+  const { activeTab, setActiveTab, settings, videos, ideas, classes } = useApp();
 
   const navItems: { id: ActiveTab; label: string; icon: React.ElementType; badge?: number | string }[] = [
     { id: 'inicio', label: 'Início', icon: Home },
@@ -21,7 +20,6 @@ export const Sidebar: React.FC = () => {
     { id: 'calendario', label: 'Calendário', icon: Calendar },
     { id: 'videos', label: 'Vídeos', icon: Film, badge: videos.filter(v => v.status !== 'concluido' && v.status !== 'entregue').length },
     { id: 'ideias', label: 'Ideias', icon: Lightbulb, badge: ideas.length },
-    { id: 'instagram', label: 'Instagram', icon: Instagram, badge: instagramData.connected ? 'OK' : undefined },
   ];
 
   return (

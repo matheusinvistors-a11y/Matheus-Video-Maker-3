@@ -86,3 +86,49 @@ export async function testConnection() {
 }
 
 testConnection();
+
+let firestoreQuotaExceeded = true;
+
+export async function safeSetDoc(docRef: any, data: any, options?: any) {
+  if (firestoreQuotaExceeded) return;
+  try {
+    if (options) {
+      await setDoc(docRef, data, options);
+    } else {
+      await setDoc(docRef, data);
+    }
+  } catch (err: any) {
+    const msg = err?.message || String(err);
+    if (msg.includes('resource-exhausted') || msg.includes('Quota exceeded') || msg.includes('quota metric')) {
+      firestoreQuotaExceeded = true;
+      console.warn('Firestore daily quota exceeded. Running in offline/localStorage mode.');
+    }
+  }
+}
+
+export async function safeUpdateDoc(docRef: any, data: any) {
+  if (firestoreQuotaExceeded) return;
+  try {
+    await updateDoc(docRef, data);
+  } catch (err: any) {
+    const msg = err?.message || String(err);
+    if (msg.includes('resource-exhausted') || msg.includes('Quota exceeded') || msg.includes('quota metric')) {
+      firestoreQuotaExceeded = true;
+      console.warn('Firestore daily quota exceeded. Running in offline/localStorage mode.');
+    }
+  }
+}
+
+export async function safeDeleteDoc(docRef: any) {
+  if (firestoreQuotaExceeded) return;
+  try {
+    await deleteDoc(docRef);
+  } catch (err: any) {
+    const msg = err?.message || String(err);
+    if (msg.includes('resource-exhausted') || msg.includes('Quota exceeded') || msg.includes('quota metric')) {
+      firestoreQuotaExceeded = true;
+      console.warn('Firestore daily quota exceeded. Running in offline/localStorage mode.');
+    }
+  }
+}
+

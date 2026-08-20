@@ -4,31 +4,80 @@ export const DEFAULT_INSTAGRAM_PROFILE: InstagramProfile = {
   id: 'ig_user_imcastanhal',
   username: 'imcastanhal',
   name: 'Instituto Mix de Profissões - Castanhal',
-  followersCount: 6480,
-  mediaCount: 184,
+  followersCount: 18700,
+  mediaCount: 1613,
   accountType: 'BUSINESS',
   category: 'Escola Profissionalizante • Castanhal / PA',
-  bio: '🎓 Cursos Profissionalizantes em Castanhal - PA | Beleza, Saúde, Informática, Gestão e Gastronomia. 📍 Av. Maximino Porpino, 2052 - Centro',
+  bio: '🎓 Instituto Mix Castanhal - Cursos Profissionalizantes | + de 20000 profissionais formados | Beleza, Moda, Gastronomia, Tecnologia 📍 Av. Maximino Porpino, 2052 - Centro',
 };
+
+export interface InstagramMetricOverrides {
+  followers?: number;
+  mediaCount?: number;
+  reach?: number;
+  views?: number;
+  likes?: number;
+  comments?: number;
+  shares?: number;
+  saves?: number;
+  reelsTotalPlays?: number;
+  reelsAveragePlays?: number;
+  reelsCount?: number;
+  customReels?: any[];
+}
 
 export function generateInstagramMetrics(
   profile: InstagramProfile = DEFAULT_INSTAGRAM_PROFILE,
-  period: InstagramPeriod = '30d'
+  period: InstagramPeriod = '30d',
+  overrides?: InstagramMetricOverrides
 ): InstagramData {
   const days = period === '7d' ? 7 : period === '30d' ? 30 : 90;
   const mult = days === 7 ? 0.38 : days === 30 ? 1 : 2.85;
   const isImCastanhal = (profile.username || '').toLowerCase() === 'imcastanhal';
-  const followers = profile.followersCount || (isImCastanhal ? 6480 : 4280);
+  
+  const followers = overrides?.followers !== undefined 
+    ? overrides.followers 
+    : (profile.followersCount || (isImCastanhal ? 18700 : 4280));
+    
+  const mediaCount = overrides?.mediaCount !== undefined
+    ? overrides.mediaCount
+    : (profile.mediaCount || (isImCastanhal ? 1613 : 52));
 
-  const reachVal = Math.round(followers * (isImCastanhal ? 3.65 : 2.4) * mult);
-  const viewsVal = Math.round(reachVal * 2.1);
-  const likesVal = Math.round(followers * 0.52 * mult);
-  const commentsVal = Math.round(likesVal * 0.16);
-  const sharesVal = Math.round(likesVal * 0.28);
-  const savesVal = Math.round(likesVal * 0.22);
-  const reelsCount = days === 7 ? 4 : days === 30 ? 16 : 42;
-  const totalReelsPlays = Math.round(viewsVal * 0.78);
-  const avgReelPlays = reelsCount > 0 ? Math.round(totalReelsPlays / reelsCount) : 0;
+  const reachVal = overrides?.reach !== undefined
+    ? overrides.reach
+    : Math.round(followers * (isImCastanhal ? 3.65 : 2.4) * mult);
+    
+  const viewsVal = overrides?.views !== undefined
+    ? overrides.views
+    : Math.round(reachVal * 2.1);
+    
+  const likesVal = overrides?.likes !== undefined
+    ? overrides.likes
+    : Math.round(followers * 0.52 * mult);
+    
+  const commentsVal = overrides?.comments !== undefined
+    ? overrides.comments
+    : Math.round(likesVal * 0.16);
+    
+  const sharesVal = overrides?.shares !== undefined
+    ? overrides.shares
+    : Math.round(likesVal * 0.28);
+    
+  const savesVal = overrides?.saves !== undefined
+    ? overrides.saves
+    : Math.round(likesVal * 0.22);
+    
+  const reelsCount = overrides?.reelsCount !== undefined
+    ? overrides.reelsCount
+    : (days === 7 ? 4 : days === 30 ? 16 : 42);
+    
+  const totalReelsPlays = overrides?.reelsTotalPlays !== undefined
+    ? overrides.reelsTotalPlays
+    : Math.round(viewsVal * 0.78);
+    
+  const avgReelPlays = overrides?.reelsAveragePlays !== undefined
+    ? overrides.reelsAveragePlays
+    : (reelsCount > 0 ? Math.round(totalReelsPlays / reelsCount) : 0);
 
   const now = new Date();
   const evolutionPoints = [];
@@ -51,7 +100,13 @@ export function generateInstagramMetrics(
     });
   }
 
-  const imCastanhalReels = [
+  const updatedProfile: InstagramProfile = {
+    ...profile,
+    followersCount: followers,
+    mediaCount: mediaCount,
+  };
+
+  const imCastanhalReels = overrides?.customReels || [
     {
       id: 'reel_im_1',
       caption: '🎓 Inscrições Abertas 2026! Venha se qualificar no Instituto Mix Castanhal com aulas 100% práticas. Vagas nas áreas de Beleza, Saúde, Gastronomia e Tecnologia. #imcastanhal #castanhal #cursos',
@@ -62,7 +117,7 @@ export function generateInstagramMetrics(
       comments: Math.round(avgReelPlays * 0.032),
       shares: Math.round(avgReelPlays * 0.05),
       saves: Math.round(avgReelPlays * 0.04),
-      permalink: 'https://www.instagram.com/imcastanhal/',
+      permalink: `https://www.instagram.com/${updatedProfile.username}/`,
     },
     {
       id: 'reel_im_2',
@@ -74,7 +129,7 @@ export function generateInstagramMetrics(
       comments: Math.round(avgReelPlays * 0.024),
       shares: Math.round(avgReelPlays * 0.038),
       saves: Math.round(avgReelPlays * 0.035),
-      permalink: 'https://www.instagram.com/imcastanhal/',
+      permalink: `https://www.instagram.com/${updatedProfile.username}/`,
     },
     {
       id: 'reel_im_3',
@@ -86,7 +141,7 @@ export function generateInstagramMetrics(
       comments: Math.round(avgReelPlays * 0.018),
       shares: Math.round(avgReelPlays * 0.03),
       saves: Math.round(avgReelPlays * 0.028),
-      permalink: 'https://www.instagram.com/imcastanhal/',
+      permalink: `https://www.instagram.com/${updatedProfile.username}/`,
     },
     {
       id: 'reel_im_4',
@@ -98,7 +153,7 @@ export function generateInstagramMetrics(
       comments: Math.round(avgReelPlays * 0.028),
       shares: Math.round(avgReelPlays * 0.045),
       saves: Math.round(avgReelPlays * 0.032),
-      permalink: 'https://www.instagram.com/imcastanhal/',
+      permalink: `https://www.instagram.com/${updatedProfile.username}/`,
     },
     {
       id: 'reel_im_5',
@@ -110,7 +165,7 @@ export function generateInstagramMetrics(
       comments: Math.round(avgReelPlays * 0.015),
       shares: Math.round(avgReelPlays * 0.022),
       saves: Math.round(avgReelPlays * 0.018),
-      permalink: 'https://www.instagram.com/imcastanhal/',
+      permalink: `https://www.instagram.com/${updatedProfile.username}/`,
     },
     {
       id: 'reel_im_6',
@@ -122,13 +177,13 @@ export function generateInstagramMetrics(
       comments: Math.round(avgReelPlays * 0.012),
       shares: Math.round(avgReelPlays * 0.018),
       saves: Math.round(avgReelPlays * 0.015),
-      permalink: 'https://www.instagram.com/imcastanhal/',
+      permalink: `https://www.instagram.com/${updatedProfile.username}/`,
     },
   ];
 
   return {
     connected: true,
-    profile,
+    profile: updatedProfile,
     period,
     lastUpdated: new Date().toISOString(),
     autoSyncDaily: true,

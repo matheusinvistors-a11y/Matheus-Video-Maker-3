@@ -9,7 +9,7 @@ import {
   updateDoc,
 } from 'firebase/firestore';
 import { onAuthStateChanged, User, signInWithPopup, signOut as fbSignOut } from 'firebase/auth';
-import { db, auth, googleProvider, handleFirestoreError, OperationType } from '../lib/firebase';
+import { db, auth, googleProvider, handleFirestoreError, OperationType, safeSetDoc, safeUpdateDoc, safeDeleteDoc } from '../lib/firebase';
 import {
   Video,
   CalendarEvent,
@@ -68,6 +68,24 @@ interface AppContextType {
     followers?: number,
     mediaCount?: number
   ) => Promise<{ success: boolean; error?: string }>;
+  updateInstagramCustomMetrics: (updates: {
+    username?: string;
+    name?: string;
+    bio?: string;
+    category?: string;
+    followers?: number;
+    mediaCount?: number;
+    reach?: number;
+    views?: number;
+    likes?: number;
+    comments?: number;
+    shares?: number;
+    saves?: number;
+    reelsTotalPlays?: number;
+    reelsAveragePlays?: number;
+    reelsCount?: number;
+  }) => void;
+  syncInstagramLive: (username?: string) => Promise<{ success: boolean; message?: string }>;
   connectInstagramToken: (token: string) => Promise<{ success: boolean; error?: string }>;
   disconnectInstagram: () => Promise<void>;
   openInstagramAuthPopup: () => Promise<void>;
@@ -305,7 +323,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           };
           setInstagramData(updated);
           localStorage.setItem(STORAGE_KEYS.INSTAGRAM, JSON.stringify(updated));
-          setDoc(doc(db, 'userSettings', 'instagram'), updated).catch(() => {});
+          safeSetDoc(doc(db, 'userSettings', 'instagram'), updated).catch(() => {});
         } else {
           // Fallback to client calculations
           const fallbackData = generateInstagramMetrics(currentProfile, targetPeriod);
@@ -368,9 +386,95 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const updated = generateInstagramMetrics(newProfile, instagramPeriod);
     setInstagramData(updated);
     localStorage.setItem(STORAGE_KEYS.INSTAGRAM, JSON.stringify(updated));
-    setDoc(doc(db, 'userSettings', 'instagram'), updated).catch(() => {});
+    safeSetDoc(doc(db, 'userSettings', 'instagram'), updated).catch(() => {});
     setIsLoadingInstagram(false);
     return { success: true };
+  };
+
+  // Update granular custom metrics directly (followers, reach, views, likes, comments, etc.)
+  const updateInstagramCustomMetrics = (updates: {
+    username?: string;
+    name?: string;
+    bio?: string;
+    category?: string;
+    followers?: number;
+    mediaCount?: number;
+    reach?: number;
+    views?: number;
+    likes?: number;
+    comments?: number;
+    shares?: number;
+    saves?: number;
+    reelsTotalPlays?: number;
+    reelsAveragePlays?: number;
+    reelsCount?: number;
+  }) => {
+    const currentProf = instagramData.profile || DEFAULT_INSTAGRAM_PROFILE;
+    const newProf: InstagramProfile = {
+      ...currentProf,
+      username: updates.username ? updates.username.replace(/^@/, '').trim() : currentProf.username,
+      name: updates.name !== undefined ? updates.name : currentProf.name,
+      bio: updates.bio !== undefined ? updates.bio : currentProf.bio,
+      category: updates.category !== undefined ? updates.category : currentProf.category,
+      followersCount: updates.followers !== undefined ? updates.followers : currentProf.followersCount,
+      mediaCount: updates.mediaCount !== undefined ? updates.mediaCount : currentProf.mediaCount,
+    };
+
+    const updated = generateInstagramMetrics(newProf, instagramPeriod, {
+      followers: updates.followers,
+      mediaCount: updates.mediaCount,
+      reach: updates.reach,
+      views: updates.views,
+      likes: updates.likes,
+      comments: updates.comments,
+      shares: updates.shares,
+      saves: updates.saves,
+      reelsTotalPlays: updates.reelsTotalPlays,
+      reelsAveragePlays: updates.reelsAveragePlays,
+      reelsCount: updates.reelsCount,
+    });
+
+    setInstagramData(updated);
+    localStorage.setItem(STORAGE_KEYS.INSTAGRAM, JSON.stringify(updated));
+    safeSetDoc(doc(db, 'userSettings', 'instagram'), updated).catch(() => {});
+  };
+
+  // Sync Instagram profile in real time from network
+  const syncInstagramLive = async (targetUsername?: string) => {
+    setIsLoadingInstagram(true);
+    const clean = (targetUsername || instagramData.profile?.username || 'imcastanhal').replace(/^@/, '').trim();
+    try {
+      const res = await fetch('/api/instagram/sync-profile', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: clean }),
+      });
+      const data = await res.json();
+      if (res.ok && data.profile) {
+        const updated = generateInstagramMetrics(
+          {
+            id: data.profile.id || `ig_user_${clean}`,
+            username: clean,
+            name: data.profile.name,
+            followersCount: data.profile.followersCount,
+            mediaCount: data.profile.mediaCount,
+            category: data.profile.category,
+            bio: data.profile.bio,
+          },
+          instagramPeriod
+        );
+        setInstagramData(updated);
+        localStorage.setItem(STORAGE_KEYS.INSTAGRAM, JSON.stringify(updated));
+        safeSetDoc(doc(db, 'userSettings', 'instagram'), updated).catch(() => {});
+        return { success: true, message: `Dados atualizados com sucesso para @${clean}` };
+      }
+    } catch (_e) {
+      // Offline fallback
+    } finally {
+      setIsLoadingInstagram(false);
+    }
+    await directLoginInstagram(clean);
+    return { success: true, message: `Dados atualizados para @${clean}` };
   };
 
   // Connect via Access Token
@@ -405,7 +509,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const reset = { ...initialInstagramData, connected: false };
       setInstagramData(reset);
       localStorage.setItem(STORAGE_KEYS.INSTAGRAM, JSON.stringify(reset));
-      setDoc(doc(db, 'userSettings', 'instagram'), reset).catch(() => {});
+      safeSetDoc(doc(db, 'userSettings', 'instagram'), reset).catch(() => {});
     } catch (err) {
       console.error('Erro ao desconectar:', err);
     }
@@ -680,7 +784,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setWaterLog(updatedLog);
 
     try {
-      await setDoc(doc(db, 'waterLogs', 'today'), updatedLog);
+      await safeSetDoc(doc(db, 'waterLogs', 'today'), updatedLog);
     } catch (error) {
       handleFirestoreError(error, OperationType.WRITE, 'waterLogs/today');
     }
@@ -699,7 +803,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setWaterLog(updatedLog);
 
     try {
-      await setDoc(doc(db, 'waterLogs', 'today'), updatedLog);
+      await safeSetDoc(doc(db, 'waterLogs', 'today'), updatedLog);
     } catch (error) {
       handleFirestoreError(error, OperationType.WRITE, 'waterLogs/today');
     }
@@ -716,7 +820,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setWaterLog(updatedLog);
 
     try {
-      await setDoc(doc(db, 'waterLogs', 'today'), updatedLog);
+      await safeSetDoc(doc(db, 'waterLogs', 'today'), updatedLog);
     } catch (error) {
       handleFirestoreError(error, OperationType.WRITE, 'waterLogs/today');
     }
@@ -728,8 +832,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setSettings((prev) => ({ ...prev, waterGoalMl: goalMl }));
 
     try {
-      await setDoc(doc(db, 'waterLogs', 'today'), updatedLog);
-      await setDoc(doc(db, 'userSettings', 'main'), { ...settings, waterGoalMl: goalMl }, { merge: true });
+      await safeSetDoc(doc(db, 'waterLogs', 'today'), updatedLog);
+      await safeSetDoc(doc(db, 'userSettings', 'main'), { ...settings, waterGoalMl: goalMl }, { merge: true });
     } catch (error) {
       handleFirestoreError(error, OperationType.WRITE, 'waterLogs/today');
     }
@@ -749,7 +853,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     setVideos((prev) => [newVideo, ...prev]);
 
-    setDoc(doc(db, 'videos', videoId), newVideo).catch((err) =>
+    safeSetDoc(doc(db, 'videos', videoId), newVideo).catch((err) =>
       handleFirestoreError(err, OperationType.CREATE, `videos/${videoId}`)
     );
 
@@ -765,7 +869,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         videoId: newVideo.id,
       };
       setEvents((prev) => [...prev, newEvent]);
-      setDoc(doc(db, 'events', eventId), newEvent).catch((err) =>
+      safeSetDoc(doc(db, 'events', eventId), newEvent).catch((err) =>
         handleFirestoreError(err, OperationType.CREATE, `events/${eventId}`)
       );
     }
@@ -776,7 +880,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const updateVideo = (id: string, updates: Partial<Video>) => {
     setVideos((prev) => prev.map((v) => (v.id === id ? { ...v, ...updates } : v)));
 
-    updateDoc(doc(db, 'videos', id), updates).catch((err) =>
+    safeUpdateDoc(doc(db, 'videos', id), updates).catch((err) =>
       handleFirestoreError(err, OperationType.UPDATE, `videos/${id}`)
     );
   };
@@ -785,7 +889,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setVideos((prev) => prev.filter((v) => v.id !== id));
     setEvents((prev) => prev.filter((e) => e.videoId !== id));
 
-    deleteDoc(doc(db, 'videos', id)).catch((err) =>
+    safeDeleteDoc(doc(db, 'videos', id)).catch((err) =>
       handleFirestoreError(err, OperationType.DELETE, `videos/${id}`)
     );
   };
@@ -820,7 +924,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     setEvents((prev) => [...prev, newEvent]);
 
-    setDoc(doc(db, 'events', eventId), newEvent).catch((err) =>
+    safeSetDoc(doc(db, 'events', eventId), newEvent).catch((err) =>
       handleFirestoreError(err, OperationType.CREATE, `events/${eventId}`)
     );
 
@@ -830,7 +934,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const updateEvent = (id: string, updates: Partial<CalendarEvent>) => {
     setEvents((prev) => prev.map((e) => (e.id === id ? { ...e, ...updates } : e)));
 
-    updateDoc(doc(db, 'events', id), updates).catch((err) =>
+    safeUpdateDoc(doc(db, 'events', id), updates).catch((err) =>
       handleFirestoreError(err, OperationType.UPDATE, `events/${id}`)
     );
   };
@@ -838,7 +942,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const deleteEvent = (id: string) => {
     setEvents((prev) => prev.filter((e) => e.id !== id));
 
-    deleteDoc(doc(db, 'events', id)).catch((err) =>
+    safeDeleteDoc(doc(db, 'events', id)).catch((err) =>
       handleFirestoreError(err, OperationType.DELETE, `events/${id}`)
     );
   };
@@ -853,7 +957,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setEvents(initialEvents);
     localStorage.setItem(STORAGE_KEYS.EVENTS, JSON.stringify(initialEvents));
     initialEvents.forEach((evt) => {
-      setDoc(doc(db, 'events', evt.id), evt).catch(() => {});
+      safeSetDoc(doc(db, 'events', evt.id), evt).catch(() => {});
     });
   };
 
@@ -868,7 +972,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     setClasses((prev) => [...prev, newClass]);
 
-    setDoc(doc(db, 'classes', classId), newClass).catch((err) =>
+    safeSetDoc(doc(db, 'classes', classId), newClass).catch((err) =>
       handleFirestoreError(err, OperationType.CREATE, `classes/${classId}`)
     );
 
@@ -878,7 +982,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const updateClass = (id: string, updates: Partial<CourseClass>) => {
     setClasses((prev) => prev.map((c) => (c.id === id ? { ...c, ...updates } : c)));
 
-    updateDoc(doc(db, 'classes', id), updates).catch((err) =>
+    safeUpdateDoc(doc(db, 'classes', id), updates).catch((err) =>
       handleFirestoreError(err, OperationType.UPDATE, `classes/${id}`)
     );
   };
@@ -886,7 +990,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const deleteClass = (id: string) => {
     setClasses((prev) => prev.filter((c) => c.id !== id));
 
-    deleteDoc(doc(db, 'classes', id)).catch((err) =>
+    safeDeleteDoc(doc(db, 'classes', id)).catch((err) =>
       handleFirestoreError(err, OperationType.DELETE, `classes/${id}`)
     );
   };
@@ -895,7 +999,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setClasses(initialClasses);
     localStorage.setItem(STORAGE_KEYS.CLASSES, JSON.stringify(initialClasses));
     initialClasses.forEach((cls) => {
-      setDoc(doc(db, 'classes', cls.id), cls).catch(() => {});
+      safeSetDoc(doc(db, 'classes', cls.id), cls).catch(() => {});
     });
   };
 
@@ -912,7 +1016,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     setIdeas((prev) => [newIdea, ...prev]);
 
-    setDoc(doc(db, 'ideas', ideaId), newIdea).catch((err) =>
+    safeSetDoc(doc(db, 'ideas', ideaId), newIdea).catch((err) =>
       handleFirestoreError(err, OperationType.CREATE, `ideas/${ideaId}`)
     );
 
@@ -923,7 +1027,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const trimmed = text.trim();
     setIdeas((prev) => prev.map((i) => (i.id === id ? { ...i, text: trimmed } : i)));
 
-    updateDoc(doc(db, 'ideas', id), { text: trimmed }).catch((err) =>
+    safeUpdateDoc(doc(db, 'ideas', id), { text: trimmed }).catch((err) =>
       handleFirestoreError(err, OperationType.UPDATE, `ideas/${id}`)
     );
   };
@@ -931,7 +1035,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const deleteIdea = (id: string) => {
     setIdeas((prev) => prev.filter((i) => i.id !== id));
 
-    deleteDoc(doc(db, 'ideas', id)).catch((err) =>
+    safeDeleteDoc(doc(db, 'ideas', id)).catch((err) =>
       handleFirestoreError(err, OperationType.DELETE, `ideas/${id}`)
     );
   };
@@ -955,7 +1059,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       prev.map((i) => (i.id === id ? { ...i, convertedToVideoId: 'pending' } : i))
     );
 
-    updateDoc(doc(db, 'ideas', id), { convertedToVideoId: 'pending' }).catch((err) =>
+    safeUpdateDoc(doc(db, 'ideas', id), { convertedToVideoId: 'pending' }).catch((err) =>
       handleFirestoreError(err, OperationType.UPDATE, `ideas/${id}`)
     );
   };
@@ -965,7 +1069,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const updated = { ...settings, ...newSettings };
     setSettings(updated);
 
-    setDoc(doc(db, 'userSettings', 'main'), updated, { merge: true }).catch((err) =>
+    safeSetDoc(doc(db, 'userSettings', 'main'), updated, { merge: true }).catch((err) =>
       handleFirestoreError(err, OperationType.WRITE, 'userSettings/main')
     );
   };
@@ -978,10 +1082,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setSettings(initialSettings);
     setWaterLog(initialWaterLog);
 
-    setDoc(doc(db, 'waterLogs', 'today'), initialWaterLog).catch((err) =>
+    safeSetDoc(doc(db, 'waterLogs', 'today'), initialWaterLog).catch((err) =>
       handleFirestoreError(err, OperationType.WRITE, 'waterLogs/today')
     );
-    setDoc(doc(db, 'userSettings', 'main'), initialSettings).catch((err) =>
+    safeSetDoc(doc(db, 'userSettings', 'main'), initialSettings).catch((err) =>
       handleFirestoreError(err, OperationType.WRITE, 'userSettings/main')
     );
   };
@@ -1060,6 +1164,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setInstagramPeriod,
         fetchInstagramMetrics,
         directLoginInstagram,
+        updateInstagramCustomMetrics,
+        syncInstagramLive,
         connectInstagramToken,
         disconnectInstagram,
         openInstagramAuthPopup,

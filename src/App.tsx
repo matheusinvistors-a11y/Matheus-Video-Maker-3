@@ -8,13 +8,12 @@ import { ClassesView } from './components/ClassesView';
 import { CalendarView } from './components/CalendarView';
 import { VideosView } from './components/VideosView';
 import { IdeasView } from './components/IdeasView';
-import { InstagramView } from './components/InstagramView';
 import { SettingsView } from './components/SettingsView';
 import { VideoModal } from './components/VideoModal';
 import { EventModal } from './components/EventModal';
 import { ClassModal } from './components/ClassModal';
 import { QuickAddModal } from './components/QuickAddModal';
-import { Home, Calendar, Film, Lightbulb, Instagram, Settings, GraduationCap, X } from 'lucide-react';
+import { Home, Calendar, Film, Lightbulb, Settings, GraduationCap, X } from 'lucide-react';
 import { ActiveTab } from './types';
 
 const MainLayout: React.FC = () => {
@@ -28,7 +27,6 @@ const MainLayout: React.FC = () => {
     { id: 'calendario', label: 'Calendário', icon: Calendar },
     { id: 'videos', label: 'Vídeos', icon: Film },
     { id: 'ideias', label: 'Ideias', icon: Lightbulb },
-    { id: 'instagram', label: 'Instagram', icon: Instagram },
     { id: 'configuracoes', label: 'Configurações', icon: Settings },
   ];
 
@@ -44,8 +42,6 @@ const MainLayout: React.FC = () => {
         return <VideosView />;
       case 'ideias':
         return <IdeasView />;
-      case 'instagram':
-        return <InstagramView />;
       case 'configuracoes':
         return <SettingsView />;
       default:
