@@ -1,4 +1,4 @@
-export type VideoStatus = 'a_fazer' | 'gravando' | 'editando' | 'concluido';
+export type VideoStatus = 'gravando' | 'editando' | 'entregue' | 'a_fazer' | 'concluido';
 
 export interface Video {
   id: string;
@@ -49,4 +49,95 @@ export interface WaterLog {
   history: { id: string; amount: number; time: string }[];
 }
 
-export type ActiveTab = 'inicio' | 'calendario' | 'videos' | 'ideias' | 'configuracoes';
+export type WeekDay = 'segunda' | 'terca' | 'quarta' | 'quinta' | 'sexta' | 'sabado' | 'domingo';
+export type ClassPeriod = 'manha' | 'tarde' | 'noite';
+
+export interface CourseClass {
+  id: string;
+  courseName: string; // ex: "Barbearia", "Nail Designer", "Confeitaria"
+  instructor: string; // ex: "Willian", "Adriana", "Thiago"
+  dayOfWeek: WeekDay; // 'segunda' | 'terca' | 'quarta' | 'quinta' | 'sexta' | 'sabado' | 'domingo'
+  period: ClassPeriod; // 'manha' | 'tarde' | 'noite'
+  time?: string; // ex: "08:00 - 11:30"
+  room?: string; // ex: "Sala 1", "Laboratório"
+  notes?: string;
+  createdAt?: string;
+}
+
+export type ActiveTab = 'inicio' | 'calendario' | 'aulas' | 'videos' | 'ideias' | 'instagram' | 'configuracoes';
+
+export type InstagramPeriod = '7d' | '30d' | '90d';
+
+export interface InstagramProfile {
+  id: string;
+  username: string;
+  name?: string;
+  profilePictureUrl?: string;
+  followersCount: number;
+  followsCount?: number;
+  mediaCount: number;
+  accountType?: string;
+  category?: string;
+  bio?: string;
+}
+
+export interface InstagramMetric {
+  value: number | null;
+  available: boolean;
+  label?: string;
+  notes?: string;
+}
+
+export interface InstagramReelItem {
+  id: string;
+  caption?: string;
+  timestamp: string;
+  permalink?: string;
+  thumbnailUrl?: string;
+  plays: number | null;
+  reach: number | null;
+  likes: number | null;
+  comments: number | null;
+  shares: number | null;
+  saves: number | null;
+}
+
+export interface InstagramEvolutionPoint {
+  date: string;
+  reach: number | null;
+  views: number | null;
+  interactions: number | null;
+  likes: number | null;
+}
+
+export interface InstagramData {
+  connected: boolean;
+  profile: InstagramProfile | null;
+  period: InstagramPeriod;
+  lastUpdated: string | null;
+  autoSyncDaily?: boolean;
+  dailySync?: {
+    status: string;
+    frequency: string;
+    lastSync: string;
+    todayGrowth: string;
+  };
+  metrics: {
+    followers: InstagramMetric;
+    reach: InstagramMetric;
+    views: InstagramMetric;
+    likes: InstagramMetric;
+    comments: InstagramMetric;
+    shares: InstagramMetric;
+    saves: InstagramMetric;
+    reels: {
+      totalPlays: InstagramMetric;
+      averagePlays: InstagramMetric;
+      totalReelsCount: InstagramMetric;
+      items: InstagramReelItem[];
+    };
+  };
+  evolution: InstagramEvolutionPoint[];
+  error?: string | null;
+}
+

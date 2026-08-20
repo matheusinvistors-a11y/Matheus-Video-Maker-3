@@ -23,26 +23,37 @@ export const VideosView: React.FC = () => {
     setVideoStatus,
     deleteVideo,
     searchQuery,
+    videoFilterTab,
+    setVideoFilterTab,
   } = useApp();
 
-  const [activeFilter, setActiveFilter] = useState<string>('all');
   const [viewMode, setViewMode] = useState<'list' | 'board'>('list');
   const [localSearch, setLocalSearch] = useState('');
 
   const statuses: { id: VideoStatus; label: string; color: string }[] = [
-    { id: 'a_fazer', label: 'A fazer', color: 'blue' },
     { id: 'gravando', label: 'Gravando', color: 'blue' },
     { id: 'editando', label: 'Editando', color: 'purple' },
-    { id: 'concluido', label: 'Concluído', color: 'emerald' },
+    { id: 'entregue', label: 'Entregue', color: 'emerald' },
   ];
+
+  const inProductionCount = videos.filter(
+    (v) => v.status !== 'entregue' && v.status !== 'concluido'
+  ).length;
+  const gravandoCount = videos.filter(
+    (v) => v.status === 'gravando' || v.status === 'a_fazer'
+  ).length;
+  const editandoCount = videos.filter((v) => v.status === 'editando').length;
+  const entreguesCount = videos.filter(
+    (v) => v.status === 'entregue' || v.status === 'concluido'
+  ).length;
 
   const handleAdvance = (video: Video) => {
     advanceVideoStatus(video.id);
     if (video.status === 'editando') {
       try {
         confetti({
-          particleCount: 50,
-          spread: 60,
+          particleCount: 60,
+          spread: 70,
           origin: { y: 0.7 },
         });
       } catch {
@@ -54,10 +65,6 @@ export const VideosView: React.FC = () => {
   const getStatusBadge = (status: VideoStatus) => {
     switch (status) {
       case 'a_fazer':
-        return {
-          label: 'A FAZER',
-          className: 'bg-slate-800 text-slate-300 border border-slate-700',
-        };
       case 'gravando':
         return {
           label: 'GRAVANDO',
@@ -69,23 +76,49 @@ export const VideosView: React.FC = () => {
           className: 'bg-purple-600/20 text-purple-400 border border-purple-500/40',
         };
       case 'concluido':
+      case 'entregue':
+      default:
         return {
-          label: 'CONCLUÍDO',
+          label: 'ENTREGUE',
           className: 'bg-emerald-600/20 text-emerald-400 border border-emerald-500/40',
         };
     }
   };
 
   const currentSearch = searchQuery || localSearch;
-  const filteredVideos = videos.filter((v) => {
-    const matchesFilter = activeFilter === 'all' || v.status === activeFilter;
-    if (!matchesFilter) return false;
+
+  // Search filtered videos for board and list
+  const searchFilteredVideos = videos.filter((v) => {
     if (!currentSearch) return true;
     const q = currentSearch.toLowerCase();
     return (
       v.title.toLowerCase().includes(q) ||
       (v.client && v.client.toLowerCase().includes(q))
     );
+  });
+
+  // Filtered for List mode according to selected tab
+  const filteredVideos = searchFilteredVideos.filter((v) => {
+    const normalizedStatus =
+      v.status === 'a_fazer'
+        ? 'gravando'
+        : v.status === 'concluido'
+        ? 'entregue'
+        : v.status;
+
+    if (videoFilterTab === 'em_producao') {
+      return normalizedStatus === 'gravando' || normalizedStatus === 'editando';
+    }
+    if (videoFilterTab === 'gravando') {
+      return normalizedStatus === 'gravando';
+    }
+    if (videoFilterTab === 'editando') {
+      return normalizedStatus === 'editando';
+    }
+    if (videoFilterTab === 'entregue') {
+      return normalizedStatus === 'entregue';
+    }
+    return true; // 'all'
   });
 
   const formatDate = (dateStr: string) => {
@@ -154,32 +187,68 @@ export const VideosView: React.FC = () => {
         {/* Status Filter Chips */}
         <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 scrollbar-none">
           <button
-            onClick={() => setActiveFilter('all')}
+            id="tab-filter-em-producao"
+            onClick={() => setVideoFilterTab('em_producao')}
+            className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold shrink-0 transition-all flex items-center gap-2 ${
+              videoFilterTab === 'em_producao'
+                ? 'bg-blue-600 text-white shadow-md shadow-blue-600/30'
+                : 'bg-[#0E1626] border border-slate-800 text-slate-400 hover:text-white'
+            }`}
+          >
+            <span>Em Produção</span>
+            <span className="text-[11px] opacity-70">({inProductionCount})</span>
+          </button>
+
+          <button
+            id="tab-filter-gravando"
+            onClick={() => setVideoFilterTab('gravando')}
+            className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold shrink-0 transition-all flex items-center gap-2 ${
+              videoFilterTab === 'gravando'
+                ? 'bg-blue-600 text-white shadow-md shadow-blue-600/30'
+                : 'bg-[#0E1626] border border-slate-800 text-slate-400 hover:text-white'
+            }`}
+          >
+            <span>Gravando</span>
+            <span className="text-[11px] opacity-70">({gravandoCount})</span>
+          </button>
+
+          <button
+            id="tab-filter-editando"
+            onClick={() => setVideoFilterTab('editando')}
+            className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold shrink-0 transition-all flex items-center gap-2 ${
+              videoFilterTab === 'editando'
+                ? 'bg-purple-600 text-white shadow-md shadow-purple-600/30'
+                : 'bg-[#0E1626] border border-slate-800 text-slate-400 hover:text-white'
+            }`}
+          >
+            <span>Editando</span>
+            <span className="text-[11px] opacity-70">({editandoCount})</span>
+          </button>
+
+          <button
+            id="tab-filter-entregue"
+            onClick={() => setVideoFilterTab('entregue')}
+            className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold shrink-0 transition-all flex items-center gap-2 ${
+              videoFilterTab === 'entregue'
+                ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/30 font-bold'
+                : 'bg-[#0E1626] border border-emerald-500/30 text-emerald-400 hover:text-emerald-300 hover:border-emerald-500/50'
+            }`}
+          >
+            <span>✨ Entregues</span>
+            <span className="text-[11px] opacity-70">({entreguesCount})</span>
+          </button>
+
+          <button
+            id="tab-filter-all"
+            onClick={() => setVideoFilterTab('all')}
             className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold shrink-0 transition-all ${
-              activeFilter === 'all'
+              videoFilterTab === 'all'
                 ? 'bg-blue-600 text-white shadow-md shadow-blue-600/30'
                 : 'bg-[#0E1626] border border-slate-800 text-slate-400 hover:text-white'
             }`}
           >
             Todos ({videos.length})
           </button>
-          {statuses.map((st) => {
-            const count = videos.filter((v) => v.status === st.id).length;
-            return (
-              <button
-                key={st.id}
-                onClick={() => setActiveFilter(st.id)}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold shrink-0 transition-all flex items-center gap-2 ${
-                  activeFilter === st.id
-                    ? 'bg-blue-600 text-white shadow-md shadow-blue-600/30'
-                    : 'bg-[#0E1626] border border-slate-800 text-slate-400 hover:text-white'
-                }`}
-              >
-                <span>{st.label}</span>
-                <span className="text-[11px] opacity-70">({count})</span>
-              </button>
-            );
-          })}
         </div>
 
         {/* Local Search input */}
@@ -306,9 +375,12 @@ export const VideosView: React.FC = () => {
         </div>
       ) : (
         /* Board / Kanban Mode */
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {statuses.map((st) => {
-            const colVideos = filteredVideos.filter((v) => v.status === st.id);
+            const colVideos = searchFilteredVideos.filter((v) => {
+              const norm = v.status === 'a_fazer' ? 'gravando' : v.status === 'concluido' ? 'entregue' : v.status;
+              return norm === st.id;
+            });
 
             return (
               <div

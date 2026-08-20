@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Film, Calendar, Lightbulb, Droplet } from 'lucide-react';
+import { X, Film, Calendar, Lightbulb, Droplet, GraduationCap } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
 interface QuickAddModalProps {
@@ -8,7 +8,7 @@ interface QuickAddModalProps {
 }
 
 export const QuickAddModal: React.FC<QuickAddModalProps> = ({ isOpen, onClose }) => {
-  const { openAddVideoModal, openAddEventModal, setActiveTab, addWater } = useApp();
+  const { openAddVideoModal, openAddEventModal, openAddClassModal, setActiveTab, addWater } = useApp();
 
   if (!isOpen) return null;
 
@@ -35,12 +35,29 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({ isOpen, onClose })
 
         <div className="space-y-2.5">
           <button
+            id="quick-add-class"
+            onClick={() => {
+              onClose();
+              openAddClassModal();
+            }}
+            className="w-full p-3.5 rounded-2xl bg-[#0A101D] hover:bg-[#121E36] border border-slate-800 hover:border-blue-500/50 flex items-center gap-3.5 text-left transition-all group cursor-pointer"
+          >
+            <div className="p-2.5 rounded-xl bg-blue-600/20 text-blue-400 group-hover:bg-blue-600 group-hover:text-white transition-colors">
+              <GraduationCap className="w-5 h-5" />
+            </div>
+            <div>
+              <h4 className="font-bold text-white text-sm">Nova Turma / Aula</h4>
+              <p className="text-xs text-slate-400">Cadastrar curso, instrutor e horário</p>
+            </div>
+          </button>
+
+          <button
             id="quick-add-water"
             onClick={() => {
               addWater(250);
               onClose();
             }}
-            className="w-full p-3.5 rounded-2xl bg-[#0A101D] hover:bg-[#091D2B] border border-slate-800 hover:border-cyan-500/50 flex items-center gap-3.5 text-left transition-all group"
+            className="w-full p-3.5 rounded-2xl bg-[#0A101D] hover:bg-[#091D2B] border border-slate-800 hover:border-cyan-500/50 flex items-center gap-3.5 text-left transition-all group cursor-pointer"
           >
             <div className="p-2.5 rounded-xl bg-cyan-500/20 text-cyan-400 group-hover:bg-cyan-500 group-hover:text-white transition-colors">
               <Droplet className="w-5 h-5 fill-current" />
@@ -57,7 +74,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({ isOpen, onClose })
               onClose();
               openAddVideoModal();
             }}
-            className="w-full p-3.5 rounded-2xl bg-[#0A101D] hover:bg-[#121E36] border border-slate-800 hover:border-blue-500/50 flex items-center gap-3.5 text-left transition-all group"
+            className="w-full p-3.5 rounded-2xl bg-[#0A101D] hover:bg-[#121E36] border border-slate-800 hover:border-blue-500/50 flex items-center gap-3.5 text-left transition-all group cursor-pointer"
           >
             <div className="p-2.5 rounded-xl bg-blue-600/20 text-blue-400 group-hover:bg-blue-600 group-hover:text-white transition-colors">
               <Film className="w-5 h-5" />
@@ -74,7 +91,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({ isOpen, onClose })
               onClose();
               openAddEventModal();
             }}
-            className="w-full p-3.5 rounded-2xl bg-[#0A101D] hover:bg-[#1E1133] border border-slate-800 hover:border-purple-500/50 flex items-center gap-3.5 text-left transition-all group"
+            className="w-full p-3.5 rounded-2xl bg-[#0A101D] hover:bg-[#1E1133] border border-slate-800 hover:border-purple-500/50 flex items-center gap-3.5 text-left transition-all group cursor-pointer"
           >
             <div className="p-2.5 rounded-xl bg-purple-600/20 text-purple-400 group-hover:bg-purple-600 group-hover:text-white transition-colors">
               <Calendar className="w-5 h-5" />
@@ -91,14 +108,14 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({ isOpen, onClose })
               onClose();
               setActiveTab('ideias');
             }}
-            className="w-full p-3.5 rounded-2xl bg-[#0A101D] hover:bg-[#261E0A] border border-slate-800 hover:border-amber-500/50 flex items-center gap-3.5 text-left transition-all group"
+            className="w-full p-3.5 rounded-2xl bg-[#0A101D] hover:bg-[#261E0A] border border-slate-800 hover:border-amber-500/50 flex items-center gap-3.5 text-left transition-all group cursor-pointer"
           >
             <div className="p-2.5 rounded-xl bg-amber-600/20 text-amber-400 group-hover:bg-amber-600 group-hover:text-white transition-colors">
               <Lightbulb className="w-5 h-5" />
             </div>
             <div>
               <h4 className="font-bold text-white text-sm">Anotar Ideia</h4>
-              <p className="text-xs text-slate-400">Escrever e guardar rapidamente</p>
+              <p className="text-xs text-slate-400">Capturar pensamento rápido</p>
             </div>
           </button>
         </div>
@@ -106,4 +123,3 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({ isOpen, onClose })
     </div>
   );
 };
-

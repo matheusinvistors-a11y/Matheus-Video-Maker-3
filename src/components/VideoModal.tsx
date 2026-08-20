@@ -10,7 +10,7 @@ export const VideoModal: React.FC = () => {
   const [client, setClient] = useState('');
   const [date, setDate] = useState('2026-08-18');
   const [time, setTime] = useState('10:00');
-  const [status, setStatus] = useState<VideoStatus>('a_fazer');
+  const [status, setStatus] = useState<VideoStatus>('gravando');
   const [thumbnailUrl, setThumbnailUrl] = useState('');
   const [notes, setNotes] = useState('');
 
@@ -20,7 +20,8 @@ export const VideoModal: React.FC = () => {
       setClient(editingVideo.client || '');
       setDate(editingVideo.date || '2026-08-18');
       setTime(editingVideo.time || '10:00');
-      setStatus(editingVideo.status || 'a_fazer');
+      const st = editingVideo.status === 'a_fazer' ? 'gravando' : editingVideo.status === 'concluido' ? 'entregue' : (editingVideo.status || 'gravando');
+      setStatus(st);
       setThumbnailUrl(editingVideo.thumbnailUrl || '');
       setNotes(editingVideo.notes || '');
     } else {
@@ -28,7 +29,7 @@ export const VideoModal: React.FC = () => {
       setClient('');
       setDate('2026-08-18');
       setTime('10:00');
-      setStatus('a_fazer');
+      setStatus('gravando');
       setThumbnailUrl('');
       setNotes('');
     }
@@ -171,14 +172,13 @@ export const VideoModal: React.FC = () => {
           {/* Status Selector */}
           <div className="space-y-1.5">
             <label className="text-xs font-semibold text-slate-300">
-              Status Inicial
+              Status do Vídeo
             </label>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div className="grid grid-cols-3 gap-2">
               {[
-                { id: 'a_fazer', label: 'A fazer', color: 'hover:border-blue-500' },
                 { id: 'gravando', label: 'Gravando', color: 'hover:border-blue-500' },
                 { id: 'editando', label: 'Editando', color: 'hover:border-purple-500' },
-                { id: 'concluido', label: 'Concluído', color: 'hover:border-emerald-500' },
+                { id: 'entregue', label: 'Entregue', color: 'hover:border-emerald-500' },
               ].map((st) => (
                 <button
                   key={st.id}

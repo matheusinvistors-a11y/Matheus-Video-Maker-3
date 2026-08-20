@@ -1,16 +1,27 @@
 import React from 'react';
-import { Home, Calendar, Film, Lightbulb, Settings, ChevronDown } from 'lucide-react';
+import {
+  Home,
+  Calendar,
+  Film,
+  Lightbulb,
+  Instagram,
+  Settings,
+  GraduationCap,
+  ChevronDown,
+} from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { ActiveTab } from '../types';
 
 export const Sidebar: React.FC = () => {
-  const { activeTab, setActiveTab, settings, videos, ideas } = useApp();
+  const { activeTab, setActiveTab, settings, videos, ideas, classes, instagramData } = useApp();
 
-  const navItems: { id: ActiveTab; label: string; icon: React.ElementType; badge?: number }[] = [
+  const navItems: { id: ActiveTab; label: string; icon: React.ElementType; badge?: number | string }[] = [
     { id: 'inicio', label: 'Início', icon: Home },
+    { id: 'aulas', label: 'Aulas & Turmas', icon: GraduationCap, badge: classes.length },
     { id: 'calendario', label: 'Calendário', icon: Calendar },
-    { id: 'videos', label: 'Vídeos', icon: Film, badge: videos.filter(v => v.status !== 'concluido').length },
+    { id: 'videos', label: 'Vídeos', icon: Film, badge: videos.filter(v => v.status !== 'concluido' && v.status !== 'entregue').length },
     { id: 'ideias', label: 'Ideias', icon: Lightbulb, badge: ideas.length },
+    { id: 'instagram', label: 'Instagram', icon: Instagram, badge: instagramData.connected ? 'OK' : undefined },
   ];
 
   return (
@@ -64,7 +75,7 @@ export const Sidebar: React.FC = () => {
                   <span>{item.label}</span>
                 </div>
 
-                {item.badge !== undefined && item.badge > 0 && (
+                {item.badge !== undefined && (typeof item.badge === 'number' ? item.badge > 0 : Boolean(item.badge)) && (
                   <span
                     className={`text-xs px-2 py-0.5 rounded-full font-semibold ${
                       isActive

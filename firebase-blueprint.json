@@ -77,6 +77,24 @@
         "waterGoalMl": { "type": "number" },
         "userId": { "type": "string" }
       }
+    },
+    "CourseClass": {
+      "title": "CourseClass",
+      "description": "Weekly course class schedule and instructor details",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "courseName": { "type": "string", "maxLength": 200 },
+        "instructor": { "type": "string", "maxLength": 100 },
+        "dayOfWeek": { "type": "string", "enum": ["segunda", "terca", "quarta", "quinta", "sexta", "sabado", "domingo"] },
+        "period": { "type": "string", "enum": ["manha", "tarde", "noite"] },
+        "time": { "type": "string", "maxLength": 100 },
+        "room": { "type": "string", "maxLength": 100 },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string" },
+        "userId": { "type": "string" }
+      },
+      "required": ["id", "courseName", "instructor", "dayOfWeek", "period"]
     }
   },
   "firestore": {
@@ -87,6 +105,10 @@
     "/events/{eventId}": {
       "schema": { "$ref": "#/entities/CalendarEvent" },
       "description": "Calendar events"
+    },
+    "/classes/{classId}": {
+      "schema": { "$ref": "#/entities/CourseClass" },
+      "description": "Course classes weekly schedule"
     },
     "/ideas/{ideaId}": {
       "schema": { "$ref": "#/entities/Idea" },

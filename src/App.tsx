@@ -4,26 +4,31 @@ import { Sidebar } from './components/Sidebar';
 import { Header } from './components/Header';
 import { MobileNav } from './components/MobileNav';
 import { HomeView } from './components/HomeView';
+import { ClassesView } from './components/ClassesView';
 import { CalendarView } from './components/CalendarView';
 import { VideosView } from './components/VideosView';
 import { IdeasView } from './components/IdeasView';
+import { InstagramView } from './components/InstagramView';
 import { SettingsView } from './components/SettingsView';
 import { VideoModal } from './components/VideoModal';
 import { EventModal } from './components/EventModal';
+import { ClassModal } from './components/ClassModal';
 import { QuickAddModal } from './components/QuickAddModal';
-import { Home, Calendar, Film, Lightbulb, Settings, X } from 'lucide-react';
+import { Home, Calendar, Film, Lightbulb, Instagram, Settings, GraduationCap, X } from 'lucide-react';
 import { ActiveTab } from './types';
 
 const MainLayout: React.FC = () => {
-  const { activeTab, setActiveTab, settings } = useApp();
+  const { activeTab, setActiveTab, settings, classes } = useApp();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isQuickAddOpen, setIsQuickAddOpen] = useState(false);
 
-  const navItems: { id: ActiveTab; label: string; icon: React.ElementType }[] = [
+  const navItems: { id: ActiveTab; label: string; icon: React.ElementType; badge?: number | string }[] = [
     { id: 'inicio', label: 'Início', icon: Home },
+    { id: 'aulas', label: 'Aulas & Turmas', icon: GraduationCap, badge: classes.length },
     { id: 'calendario', label: 'Calendário', icon: Calendar },
     { id: 'videos', label: 'Vídeos', icon: Film },
     { id: 'ideias', label: 'Ideias', icon: Lightbulb },
+    { id: 'instagram', label: 'Instagram', icon: Instagram },
     { id: 'configuracoes', label: 'Configurações', icon: Settings },
   ];
 
@@ -31,12 +36,16 @@ const MainLayout: React.FC = () => {
     switch (activeTab) {
       case 'inicio':
         return <HomeView />;
+      case 'aulas':
+        return <ClassesView />;
       case 'calendario':
         return <CalendarView />;
       case 'videos':
         return <VideosView />;
       case 'ideias':
         return <IdeasView />;
+      case 'instagram':
+        return <InstagramView />;
       case 'configuracoes':
         return <SettingsView />;
       default:
@@ -148,6 +157,7 @@ const MainLayout: React.FC = () => {
       {/* Modals */}
       <VideoModal />
       <EventModal />
+      <ClassModal />
       <QuickAddModal
         isOpen={isQuickAddOpen}
         onClose={() => setIsQuickAddOpen(false)}
