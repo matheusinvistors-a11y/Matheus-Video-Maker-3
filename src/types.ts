@@ -9,6 +9,7 @@ export interface Video {
   status: VideoStatus;
   thumbnailUrl?: string;
   notes?: string;
+  contentType?: 'video' | 'carousel' | 'reels' | 'story';
   createdAt: string;
 }
 

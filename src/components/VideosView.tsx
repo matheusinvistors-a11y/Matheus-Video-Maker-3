@@ -296,9 +296,18 @@ export const VideosView: React.FC = () => {
                       className="w-16 h-14 md:w-20 md:h-14 rounded-xl object-cover shrink-0 border border-slate-800"
                     />
                     <div className="min-w-0">
-                      <h3 className="text-sm md:text-base font-semibold text-white truncate">
-                        {video.title}
-                      </h3>
+                      <div className="flex items-center gap-2">
+                        <h3 className="text-sm md:text-base font-semibold text-white truncate">
+                          {video.title}
+                        </h3>
+                        <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide border shrink-0 ${
+                          video.contentType === 'carousel'
+                            ? 'bg-pink-600/20 text-pink-300 border-pink-500/30'
+                            : 'bg-blue-600/20 text-blue-300 border-blue-500/30'
+                        }`}>
+                          {video.contentType === 'carousel' ? 'Carrossel' : 'Vídeo'}
+                        </span>
+                      </div>
                       <div className="flex items-center gap-2 mt-0.5 text-xs text-slate-400">
                         <span>{video.client || 'Geral'}</span>
                         <span>•</span>
@@ -418,11 +427,20 @@ export const VideosView: React.FC = () => {
                             <h4 className="font-semibold text-xs text-white leading-snug truncate">
                               {video.title}
                             </h4>
-                            {video.client && (
-                              <p className="text-[11px] text-slate-400 truncate">
-                                {video.client}
-                              </p>
-                            )}
+                            <div className="flex items-center gap-1.5 mt-0.5">
+                              <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wide border ${
+                                video.contentType === 'carousel'
+                                  ? 'bg-pink-600/20 text-pink-300 border-pink-500/30'
+                                  : 'bg-blue-600/20 text-blue-300 border-blue-500/30'
+                              }`}>
+                                {video.contentType === 'carousel' ? 'Carrossel' : 'Vídeo'}
+                              </span>
+                              {video.client && (
+                                <span className="text-[11px] text-slate-400 truncate">
+                                  • {video.client}
+                                </span>
+                              )}
+                            </div>
                           </div>
                         </div>
 

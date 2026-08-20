@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Film, Calendar, Clock, Tag, Image as ImageIcon, Check } from 'lucide-react';
+import { X, Film, Calendar, Clock, Tag, Image as ImageIcon, Check, Layers } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { VideoStatus } from '../types';
 
@@ -13,6 +13,7 @@ export const VideoModal: React.FC = () => {
   const [status, setStatus] = useState<VideoStatus>('gravando');
   const [thumbnailUrl, setThumbnailUrl] = useState('');
   const [notes, setNotes] = useState('');
+  const [contentType, setContentType] = useState<'video' | 'carousel' | 'reels' | 'story'>('video');
 
   useEffect(() => {
     if (editingVideo) {
@@ -24,6 +25,7 @@ export const VideoModal: React.FC = () => {
       setStatus(st);
       setThumbnailUrl(editingVideo.thumbnailUrl || '');
       setNotes(editingVideo.notes || '');
+      setContentType(editingVideo.contentType || 'video');
     } else {
       setTitle('');
       setClient('');
@@ -32,6 +34,7 @@ export const VideoModal: React.FC = () => {
       setStatus('gravando');
       setThumbnailUrl('');
       setNotes('');
+      setContentType('video');
     }
   }, [editingVideo, isAddVideoOpen]);
 
@@ -57,6 +60,7 @@ export const VideoModal: React.FC = () => {
         status,
         thumbnailUrl: thumbnailUrl || undefined,
         notes: notes.trim() || undefined,
+        contentType,
       });
     } else {
       addVideo({
@@ -67,6 +71,7 @@ export const VideoModal: React.FC = () => {
         status,
         thumbnailUrl: thumbnailUrl || sampleThumbnails[3].url,
         notes: notes.trim() || undefined,
+        contentType,
       });
     }
 
@@ -107,18 +112,52 @@ export const VideoModal: React.FC = () => {
           {/* Nome do Vídeo */}
           <div className="space-y-1.5">
             <label className="text-xs font-semibold text-slate-300">
-              Nome do Vídeo *
+              Nome do Vídeo ou Post *
             </label>
             <input
               id="modal-video-title"
               type="text"
               required
-              placeholder="Ex: Sala de Informática"
+              placeholder="Ex: Sala de Informática ou Carrossel Dicas"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               className="w-full px-4 py-2.5 bg-[#0A101D] border border-slate-800 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 transition-colors"
               autoFocus
             />
+          </div>
+
+          {/* Tipo de Conteúdo */}
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+              <Layers className="w-3.5 h-3.5 text-pink-400" />
+              <span>Tipo de Conteúdo</span>
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setContentType('video')}
+                className={`py-2 px-3 rounded-xl text-xs font-semibold border transition-all flex items-center justify-center gap-1.5 ${
+                  contentType === 'video'
+                    ? 'bg-blue-600/20 border-blue-500 text-blue-300 shadow-sm'
+                    : 'bg-[#0A101D] border-slate-800 text-slate-400 hover:text-white'
+                }`}
+              >
+                <Film className="w-3.5 h-3.5" />
+                <span>Vídeo / Reels</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setContentType('carousel')}
+                className={`py-2 px-3 rounded-xl text-xs font-semibold border transition-all flex items-center justify-center gap-1.5 ${
+                  contentType === 'carousel'
+                    ? 'bg-pink-600/20 border-pink-500 text-pink-300 shadow-sm'
+                    : 'bg-[#0A101D] border-slate-800 text-slate-400 hover:text-white'
+                }`}
+              >
+                <Layers className="w-3.5 h-3.5" />
+                <span>Carrossel</span>
+              </button>
+            </div>
           </div>
 
           {/* Cliente / Projeto */}
